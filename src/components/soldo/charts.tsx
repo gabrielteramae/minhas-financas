@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Area, AreaChart } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { brl } from "@/lib/finance/format";
 
 type TipPayload = { name?: string; value?: number; color?: string; dataKey?: string };
@@ -47,32 +47,6 @@ export function FlowChart({
           <Bar dataKey="income" name="Entradas" fill="var(--color-sage)" radius={[4, 4, 0, 0]} maxBarSize={18} animationDuration={650} />
           <Bar dataKey="expense" name="Saídas" fill="var(--color-clay)" radius={[4, 4, 0, 0]} maxBarSize={18} animationDuration={650} />
         </BarChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
-export function WealthChart({ data }: { data: { label: string; value: number }[] }) {
-  if (data.length === 0) return null;
-  return (
-    <div className="h-48 w-full min-w-0">
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data}>
-          <CartesianGrid vertical={false} stroke="var(--color-line)" />
-          <XAxis dataKey="label" tick={axis} axisLine={false} tickLine={false} />
-          <YAxis hide />
-          <Tooltip content={<Tip />} />
-          <Area
-            type="monotone"
-            dataKey="value"
-            name="Patrimônio"
-            stroke="var(--color-leaf)"
-            fill="var(--color-leaf)"
-            fillOpacity={0.08}
-            strokeWidth={2}
-            animationDuration={800}
-          />
-        </AreaChart>
       </ResponsiveContainer>
     </div>
   );

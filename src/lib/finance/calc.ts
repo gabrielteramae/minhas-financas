@@ -100,6 +100,61 @@ function roundSafe(n: number) {
   return Math.round(n * 100) / 100;
 }
 
+export function monthBounds(month: string) {
+  const [ys, ms] = month.split("-");
+  const y = Number(ys);
+  const m = Number(ms);
+  const last = new Date(y, m, 0).getDate();
+  const endDay = String(last).padStart(2, "0");
+  return { start: `${ys}-${ms}-01`, end: `${ys}-${ms}-${endDay}` };
+}
+
+export type AccountMonth = {
+  opening: number;
+  income: number;
+  expense: number;
+  inTransfer: number;
+  outTransfer: number;
+  closing: number;
+  duplicates: number;
+};
+
+export function accountMonth(account: Account, txs: Transaction[], month: string): AccountMonth {
+  const { start, end } = monthBounds(month);
+  const [y, m, d] = start.split("-").map(Number);
+  const prev = new Date(y, (m || 1) - 1, (d || 1) - 1);
+  const prevISO = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}-${String(prev.getDate()).padStart(2, "0")}`;
+  const opening = balances([account], txs, prevISO).get(account.id) ?? account.opening;
+  const closing = balances([account], txs, end).get(account.id) ?? account.opening;
+  let income = 0;
+  let expense = 0;
+  let inTransfer = 0;
+  let outTransfer = 0;
+  const seen = new Map<string, number>();
+  for (const t of txs) {
+    if (t.date < start || t.date > end) continue;
+    const mine = t.accountId === account.id || t.toAccountId === account.id;
+    if (!mine) continue;
+    if (t.type === "income" && t.accountId === account.id) income += t.amount;
+    else if (t.type === "expense" && t.accountId === account.id) expense += t.amount;
+    else if (t.type === "transfer" && t.accountId === account.id) outTransfer += t.amount;
+    else if (t.type === "transfer" && t.toAccountId === account.id) inTransfer += t.amount;
+    const key = `${t.type}|${t.amount}|${t.date}|${t.note}|${t.accountId}|${t.toAccountId ?? ""}`;
+    seen.set(key, (seen.get(key) ?? 0) + 1);
+  }
+  let duplicates = 0;
+  for (const count of seen.values()) if (count > 1) duplicates += count - 1;
+  return {
+    opening: roundSafe(opening),
+    income: roundSafe(income),
+    expense: roundSafe(expense),
+    inTransfer: roundSafe(inTransfer),
+    outTransfer: roundSafe(outTransfer),
+    closing: roundSafe(closing),
+    duplicates,
+  };
+}
+
 export function balances(accounts: Account[], txs: Transaction[], until?: string) {
   const map = new Map<string, number>();
   for (const a of accounts) map.set(a.id, a.opening);

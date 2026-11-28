@@ -2,15 +2,18 @@ export function round2(n: number) {
   return Math.round(n * 100) / 100;
 }
 
-export function brl(n: number, opts?: { cents?: boolean }) {
+export function moneyParts(n: number) {
+  const neg = n < 0;
+  const abs = Math.abs(Number.isFinite(n) ? n : 0);
+  const [reais = "0", cents = "00"] = abs.toFixed(2).split(".");
+  const grouped = reais.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return { neg, reais: grouped, cents };
+}
+
+export function brl(n: number, _opts?: { cents?: boolean }) {
   if (!Number.isFinite(n)) return "—";
-  const cents = opts?.cents !== false;
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    minimumFractionDigits: cents ? 2 : 0,
-    maximumFractionDigits: cents ? 2 : 0,
-  }).format(n);
+  const p = moneyParts(n);
+  return `${p.neg ? "−" : ""}R$ ${p.reais},${p.cents}`;
 }
 
 export function formatPct(n: number) {

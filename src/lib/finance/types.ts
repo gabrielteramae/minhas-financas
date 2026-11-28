@@ -97,6 +97,7 @@ export type View =
   | "reports"
   | "classes"
   | "settings"
+  | "legal"
   | "more";
 
 export type FlowSort = "recent" | "amount";
@@ -110,10 +111,18 @@ export type FlowQuery = {
   sort: FlowSort;
 };
 
+export type Statement = {
+  id: string;
+  accountId: string;
+  month: string;
+  balance: number;
+};
+
 export type Ledger = {
   accounts: Account[];
   categories: Category[];
   transactions: Transaction[];
   budgets: Budget[];
   goals: Goal[];
+  statements: Statement[];
 };

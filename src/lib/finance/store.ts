@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { buildSeed } from "./seed";
+import { accountMonth } from "./calc";
 import type {
   Account,
   Budget,
@@ -11,6 +12,7 @@ import type {
   Ledger,
   Origin,
   RangeMode,
+  Statement,
   Transaction,
   View,
 } from "./types";
@@ -51,6 +53,7 @@ export type FinanceState = Persisted & {
   resetDemo: (today?: Date) => void;
   clearAll: () => void;
   importLedger: (data: unknown) => boolean;
+  closeMonth: (month: string) => void;
 };
 
 const blankFlow = (): FlowQuery => ({
@@ -68,6 +71,7 @@ const blank = (): Persisted => ({
   transactions: [],
   budgets: [],
   goals: [],
+  statements: [],
   rangeMode: "month",
   monthOffset: 0,
   origin: "empty",
@@ -125,8 +129,9 @@ function asLedger(data: unknown): Ledger | null {
   const transactions = Array.isArray(data.transactions) ? data.transactions.filter(isTx) : null;
   const budgets = Array.isArray(data.budgets) ? data.budgets.filter(isBudget) : [];
   const goals = Array.isArray(data.goals) ? data.goals.filter(isGoal) : [];
+  const statements = Array.isArray(data.statements) ? data.statements.filter(isStatement) : [];
   if (!accounts || !categories || !transactions || accounts.length === 0) return null;
-  return { accounts, categories, transactions, budgets, goals };
+  return { accounts, categories, transactions, budgets, goals, statements };
 }
 
 function isAccount(v: unknown): v is Account {
@@ -178,6 +183,11 @@ function isBudget(v: unknown): v is Budget {
     typeof v.month === "string" &&
     typeof v.limit === "number"
   );
+}
+
+function isStatement(v: unknown): v is Statement {
+  if (!isRecord(v)) return false;
+  return typeof v.id === "string" && typeof v.accountId === "string" && typeof v.month === "string" && typeof v.balance === "number";
 }
 
 function isGoal(v: unknown): v is Goal {
@@ -269,7 +279,7 @@ export const useFinance = create<FinanceState>()(
         const s = get();
         if (s.accounts.length <= 1) return false;
         if (s.transactions.some((t) => t.accountId === id || t.toAccountId === id)) return false;
-        set({ accounts: s.accounts.filter((a) => a.id !== id), ...touch() });
+        set({ accounts: s.accounts.filter((a) => a.id !== id), statements: s.statements.filter((st) => st.accountId !== id), ...touch() });
         return true;
       },
       saveCategory: (category) =>
@@ -310,6 +320,7 @@ export const useFinance = create<FinanceState>()(
           transactions: [],
           budgets: [],
           goals: [],
+          statements: [],
           accounts: s.accounts.map((a) => ({ ...a, opening: 0 })),
           origin: "empty",
           seeded: true,
@@ -328,6 +339,17 @@ export const useFinance = create<FinanceState>()(
         });
         return true;
       },
+      closeMonth: (month) => {
+        const s = get();
+        const kept = s.statements.filter((st) => st.month !== month);
+        const next = s.accounts.map((account) => ({
+          id: uid("st"),
+          accountId: account.id,
+          month,
+          balance: accountMonth(account, s.transactions, month).closing,
+        }));
+        set({ statements: [...kept, ...next], ...touch() });
+      },
     }),
     {
       name: "soldo-v1",
@@ -339,6 +361,7 @@ export const useFinance = create<FinanceState>()(
         transactions: s.transactions,
         budgets: s.budgets,
         goals: s.goals,
+        statements: s.statements,
         rangeMode: s.rangeMode,
         monthOffset: s.monthOffset,
         origin: s.origin,
@@ -363,6 +386,28 @@ export async function hydrateFinance() {
     Array.isArray(state.categories) &&
     Array.isArray(state.budgets) &&
     Array.isArray(state.goals);
+  if (ok) {
+    const extras: Category[] = [];
+    if (!state.categories.some((c) => c.kind === "expense" && c.name === "Outro")) {
+      extras.push({ id: "cat-outro", name: "Outro", kind: "expense", tone: "mist", icon: "spark" });
+    }
+    if (!state.categories.some((c) => c.kind === "income" && c.name === "Outro")) {
+      extras.push({ id: "cat-outro-entrada", name: "Outro", kind: "income", tone: "mist", icon: "spark" });
+    }
+    if (extras.length || !Array.isArray(state.statements) || state.accounts.some((a) => a.type === "investment")) {
+      const drop = new Set(state.accounts.filter((a) => a.type === "investment").map((a) => a.id));
+      useFinance.setState({
+        ...(extras.length ? { categories: [...state.categories, ...extras] } : {}),
+        ...(!Array.isArray(state.statements) ? { statements: [] } : {}),
+        ...(drop.size
+          ? {
+              accounts: state.accounts.filter((a) => !drop.has(a.id)),
+              transactions: state.transactions.filter((t) => !drop.has(t.accountId) && !(t.toAccountId && drop.has(t.toAccountId))),
+            }
+          : {}),
+      });
+    }
+  }
   if (!ok) {
     const ledger = buildSeed(new Date());
     useFinance.setState({ ...ledger, origin: "demo", seeded: true, hintHidden: false });

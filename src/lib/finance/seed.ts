@@ -28,7 +28,6 @@ const ACCOUNTS: Account[] = [
   { id: "acc-reserva", name: "Reserva", type: "savings", opening: 8600, tone: "sage", icon: "piggy" },
   { id: "acc-cartao", name: "Cartão", type: "credit", opening: 0, tone: "clay", icon: "card" },
   { id: "acc-carteira", name: "Carteira", type: "cash", opening: 180, tone: "mist", icon: "banknote" },
-  { id: "acc-invest", name: "Investimentos", type: "investment", opening: 11200, tone: "gold", icon: "trend" },
 ];
 
 const CATEGORIES: Category[] = [
@@ -42,9 +41,11 @@ const CATEGORIES: Category[] = [
   { id: "cat-contas", name: "Contas da casa", kind: "expense", tone: "mist", icon: "zap" },
   { id: "cat-compras", name: "Compras", kind: "expense", tone: "gold", icon: "bag" },
   { id: "cat-educacao", name: "Educação", kind: "expense", tone: "sage", icon: "graduation" },
+  { id: "cat-outro", name: "Outro", kind: "expense", tone: "mist", icon: "spark" },
   { id: "cat-salario", name: "Salário", kind: "income", tone: "sage", icon: "briefcase" },
   { id: "cat-freelance", name: "Freelance", kind: "income", tone: "gold", icon: "wallet" },
   { id: "cat-rendimento", name: "Rendimentos", kind: "income", tone: "mist", icon: "trend" },
+  { id: "cat-outro-entrada", name: "Outro", kind: "income", tone: "mist", icon: "spark" },
 ];
 
 const LIMITS: Record<string, number> = {
@@ -108,16 +109,6 @@ export function buildSeed(today = new Date()): Ledger {
     }
 
     push({
-      type: "income",
-      amount: 64 + Math.round(rnd() * 48),
-      accountId: "acc-invest",
-      categoryId: "cat-rendimento",
-      date: D(2),
-      note: "Rendimento",
-      recurring: "monthly",
-    });
-
-    push({
       type: "expense",
       amount: 2450,
       accountId: "acc-corrente",
@@ -153,18 +144,6 @@ export function buildSeed(today = new Date()): Ledger {
       note: "Saque",
       recurring: "monthly",
     });
-
-    if (!isCurrent && mo.m % 2 === 0) {
-      push({
-        type: "transfer",
-        amount: 500,
-        accountId: "acc-corrente",
-        toAccountId: "acc-invest",
-        date: D(15),
-        note: "Aporte investimentos",
-        recurring: "none",
-      });
-    }
 
     push({
       type: "expense",
@@ -370,7 +349,7 @@ export function buildSeed(today = new Date()): Ledger {
   for (const a of accounts) {
     if (a.type === "credit") continue;
     const b = map.get(a.id) ?? 0;
-    const floor = a.type === "cash" ? 70 : a.type === "investment" ? 9000 : a.type === "savings" ? 6000 : 1800;
+    const floor = a.type === "cash" ? 70 : a.type === "savings" ? 6000 : 1800;
     if (b < floor) a.opening = round2(a.opening + (floor - b));
   }
 
@@ -447,5 +426,6 @@ export function buildSeed(today = new Date()): Ledger {
     transactions: txs,
     budgets,
     goals,
+    statements: [],
   };
 }

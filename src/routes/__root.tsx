@@ -13,7 +13,7 @@ export const Route = createRootRoute({
       { title: APP_NAME },
       {
         name: "description",
-        content: "Patrimônio, gastos, ganhos e metas. A caixinha fica neste aparelho.",
+        content: "Gastos, ganhos e metas. A caixinha fica neste aparelho.",
       },
       { name: "theme-color", content: "#000000" },
     ],

@@ -27,9 +27,8 @@ import {
   Overview,
   ReportsView,
   SettingsView,
+  LegalView,
 } from "./views";
-
-const INTRO_KEY = "caixa-intro";
 
 const PRIMARY: { id: View; label: string; icon: typeof House }[] = [
   { id: "home", label: "Início", icon: House },
@@ -69,31 +68,6 @@ function CaixaMark({ className }: { className?: string }) {
   );
 }
 
-function SceneMonth({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 360 220" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <rect width="360" height="220" fill="#000000" />
-      <rect x="48" y="120" width="28" height="64" rx="8" fill="#f5f5f5" />
-      <rect x="92" y="88" width="28" height="96" rx="8" fill="#30d158" />
-      <rect x="136" y="56" width="28" height="128" rx="8" fill="#f5f5f5" />
-      <rect x="180" y="96" width="28" height="88" rx="8" fill="#ff453a" />
-      <rect x="224" y="40" width="28" height="144" rx="8" fill="#30d158" />
-      <rect x="268" y="72" width="28" height="112" rx="8" fill="#f5f5f5" />
-    </svg>
-  );
-}
-
-function SceneGoals({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 360 220" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <rect width="360" height="220" fill="#000000" />
-      <circle cx="180" cy="118" r="72" fill="none" stroke="#2c2c2c" strokeWidth="16" />
-      <circle cx="180" cy="118" r="72" fill="none" stroke="#30d158" strokeWidth="16" strokeDasharray="300 160" strokeLinecap="round" transform="rotate(-90 180 118)" />
-      <circle cx="180" cy="118" r="36" fill="#f5f5f5" />
-    </svg>
-  );
-}
-
 function Splash() {
   return (
     <main className="flex min-h-dvh w-full items-center justify-center bg-foam px-6 text-ink">
@@ -104,56 +78,10 @@ function Splash() {
           </div>
         </div>
         <p className="splash-title mt-8 w-full text-center text-4xl font-semibold leading-none tracking-tight">Minhas Finanças</p>
-        <p className="splash-sub mt-3 w-full text-center text-sm leading-none text-ink/60">Abrindo minha caixinha.</p>
+        <p className="splash-sub mt-3 w-full text-center text-sm leading-none text-ink/60">Abrindo suas finanças.</p>
         <span className="splash-bar" aria-hidden>
           <span className="splash-bar-fill" />
         </span>
-      </div>
-    </main>
-  );
-}
-
-function Intro({ onDone }: { onDone: () => void }) {
-  const [i, setI] = useState(0);
-  const slides = [
-    {
-      art: <SceneMonth className="h-auto w-full" />,
-      title: "O mês inteiro, numa caixinha.",
-      body: "Entradas, saídas e o que ainda vai cair. Os números sobem e descem na hora.",
-    },
-    {
-      art: <SceneGoals className="h-auto w-full" />,
-      title: "Limite do mercado. Meta da viagem.",
-      body: "Cada categoria tem um teto. Cada meta mostra o quanto já juntou.",
-    },
-  ];
-  const last = i === slides.length - 1;
-  const slide = slides[i]!;
-  return (
-    <main className="mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-foam">
-      <div className="flex items-center px-5 pt-6 text-ink">
-        <CaixaMark className="h-8 w-8" />
-        <span className="ml-2 text-lg font-semibold tracking-tight">Minhas Finanças</span>
-      </div>
-      <div className="cesta-in flex min-h-0 flex-1 items-end px-3 pb-2">{slide.art}</div>
-      <div className="rounded-t-3xl bg-paper px-5 pt-6 pb-8">
-        <div className="mb-4 flex gap-1.5">
-          {slides.map((_, n) => (
-            <span key={n} className={cn("h-1.5 rounded-full", n === i ? "w-6 bg-leaf" : "w-1.5 bg-mist")} />
-          ))}
-        </div>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{slide.title}</h1>
-        <p className="mt-3 text-base leading-relaxed text-moss">{slide.body}</p>
-        <button
-          type="button"
-          className="mt-6 h-12 w-full rounded-full bg-leaf text-sm font-semibold text-paper active:scale-[0.98]"
-          onClick={() => (last ? onDone() : setI(i + 1))}
-        >
-          {last ? "Abrir a caixinha" : "Continuar"}
-        </button>
-        <button type="button" className="mt-2 h-11 w-full text-sm font-medium text-moss" onClick={onDone}>
-          Pular
-        </button>
       </div>
     </main>
   );
@@ -167,6 +95,7 @@ const TITLES: Partial<Record<View, string>> = {
   reports: "Relatórios",
   classes: "Categorias",
   settings: "Ajustes",
+  legal: "Termos e direitos",
   more: "Mais",
 };
 
@@ -235,7 +164,7 @@ function Shell() {
     [],
   );
 
-  const moreActive = view === "more" || view === "accounts" || view === "reports" || view === "classes" || view === "settings";
+  const moreActive = view === "more" || view === "accounts" || view === "reports" || view === "classes" || view === "settings" || view === "legal";
   const tab = moreActive ? 4 : Math.max(0, PRIMARY.findIndex((item) => item.id === view));
   const ready = useFinance((s) => s.ready);
   const [boot, setBoot] = useState(true);
@@ -251,16 +180,16 @@ function Shell() {
         <div className="min-h-dvh bg-deep md:py-4">
           <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-foam md:h-[min(920px,100dvh)] md:rounded-[2rem]">
             <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[calc(9.75rem+env(safe-area-inset-bottom))]">
-              <div key={view}>
+              <div key={view} className="screen-swap">
               {view !== "home" && TITLES[view] ? (
                 <div className="mb-4">
                   <div className="flex items-center gap-2">
-                    {view === "accounts" || view === "reports" || view === "classes" || view === "settings" ? (
+                    {view === "accounts" || view === "reports" || view === "classes" || view === "settings" || view === "legal" ? (
                       <button
                         type="button"
                         className="grid size-11 place-items-center rounded-full bg-paper text-ink ring-1 ring-inset ring-mist active:scale-[0.96]"
                         aria-label="Voltar"
-                        onClick={() => setView("more")}
+                        onClick={() => setView(view === "legal" ? "settings" : "more")}
                       >
                         <CaretLeft className="size-5" weight="bold" />
                       </button>
@@ -281,6 +210,7 @@ function Shell() {
               {view === "reports" ? <ReportsView /> : null}
               {view === "classes" ? <ClassesView /> : null}
               {view === "settings" ? <SettingsView /> : null}
+              {view === "legal" ? <LegalView /> : null}
               {view === "more" ? <MoreView /> : null}
                 </div>
               )}
@@ -289,16 +219,16 @@ function Shell() {
             <button
               type="button"
               aria-label="Novo lançamento"
-              className="fab-in group absolute right-4 z-30 grid size-14 place-items-center rounded-full bg-leaf text-paper transition-transform active:scale-90"
+              className="fab-in absolute right-4 z-30 grid size-14 place-items-center rounded-full bg-leaf text-paper active:scale-90"
               style={{ bottom: "calc(5.85rem + env(safe-area-inset-bottom))" }}
               onClick={() => ui.openTx()}
             >
-              <Plus className="size-6 transition-transform duration-200 group-active:rotate-90" weight="bold" />
+              <Plus className="size-6" weight="bold" />
             </button>
             <nav className="absolute inset-x-3 z-30" style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-              <div className="rounded-[1.75rem] bg-paper ring-1 ring-inset ring-mist">
-              <div className="relative grid h-[4.5rem] grid-cols-5 overflow-hidden rounded-[1.75rem]">
-                <span className="tab-thumb" style={{ transform: `translateX(${tab * 100}%)` }} aria-hidden />
+              <div className="overflow-hidden rounded-[1.75rem] bg-paper p-1.5 ring-1 ring-inset ring-mist">
+              <div className="relative grid h-14 grid-cols-5">
+                <span className="tab-thumb" style={{ left: `${tab * 20}%` }} aria-hidden />
                 {PRIMARY.map((item) => {
                   const active = item.id === "more" ? moreActive : view === item.id;
                   const weight: IconWeight = active ? "fill" : "bold";
@@ -307,7 +237,7 @@ function Shell() {
                       key={item.id}
                       type="button"
                       aria-label={item.label}
-                      className="relative z-10 grid place-items-center px-1"
+                      className="tab-btn relative z-10 grid place-items-center px-1"
                       onClick={() => setView(item.id)}
                     >
                       <span className="relative flex h-14 w-full flex-col items-center justify-center gap-0.5 rounded-2xl">
@@ -374,20 +304,13 @@ class Gate extends Component<{ children: ReactNode; onReset: () => void }, { fai
 }
 
 export function SoldoApp() {
-  const [phase, setPhase] = useState<"splash" | "intro" | "app">("splash");
+  const [phase, setPhase] = useState<"splash" | "app">("splash");
 
   useEffect(() => {
     let live = true;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
     const timer = window.setTimeout(() => {
-      if (!live) return;
-      let seen = true;
-      try {
-        seen = window.localStorage.getItem(INTRO_KEY) === "1";
-      } catch {
-        seen = true;
-      }
-      setPhase(seen ? "app" : "intro");
+      if (live) setPhase("app");
     }, reduce ? 200 : 2400);
     void hydrateFinance().catch(() => {});
     return () => {
@@ -396,17 +319,7 @@ export function SoldoApp() {
     };
   }, []);
 
-  const finishIntro = () => {
-    try {
-      window.localStorage.setItem(INTRO_KEY, "1");
-    } catch {
-      /* ignore */
-    }
-    setPhase("app");
-  };
-
   if (phase === "splash") return <Splash />;
-  if (phase === "intro") return <Intro onDone={finishIntro} />;
   return (
     <Gate
       onReset={() => {

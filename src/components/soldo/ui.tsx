@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { brl } from "@/lib/finance/format";
+import { brl, moneyParts } from "@/lib/finance/format";
 import { cn } from "@/lib/cn";
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cn("rounded-3xl bg-surface p-4", className)}>{children}</section>;
+  return <section className={cn("rounded-3xl bg-paper p-4 ring-1 ring-inset ring-mist", className)}>{children}</section>;
 }
 
 export function Kicker({ children }: { children: ReactNode }) {
@@ -72,8 +72,8 @@ export function Chip({
     <button
       type="button"
       className={cn(
-        "hit h-10 shrink-0 rounded-full px-3 text-sm",
-        active ? "bg-leaf text-paper" : "bg-surface text-moss ring-1 ring-mist",
+        "hit h-11 shrink-0 rounded-full px-4 text-sm",
+        active ? "bg-leaf text-paper" : "bg-paper text-moss ring-1 ring-inset ring-mist",
         className,
       )}
       {...props}
@@ -189,6 +189,8 @@ export function Money({
   const flashing =
     flash === "up" ? (intent === "expense" ? "text-clay" : "text-sage") : flash === "down" ? (intent === "expense" ? "text-sage" : "text-clay") : settled;
 
+  const parts = moneyParts(shown);
+
   return (
     <span
       className={cn(
@@ -198,7 +200,16 @@ export function Money({
         className,
       )}
     >
-      {brl(shown, { cents })}
+      {display ? (
+        <>
+          {parts.neg ? "−" : null}
+          <span className="mr-[0.15em] align-baseline font-sans text-[0.42em] font-medium tracking-normal">R$</span>
+          {parts.reais}
+          {cents ? <span className="text-[0.42em]">,{parts.cents}</span> : null}
+        </>
+      ) : (
+        brl(shown)
+      )}
     </span>
   );
 }

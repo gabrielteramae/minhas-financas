@@ -245,33 +245,44 @@
 
 @keyframes rise {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
 
-.rise > * {
-  animation: rise 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+@keyframes screen-swap {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: none;
+  }
 }
 
-.rise > *:nth-child(2) {
-  animation-delay: 24ms;
+.screen-swap {
+  animation: screen-swap 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-.rise > *:nth-child(3) {
-  animation-delay: 48ms;
+
+.rise > * {
+  animation: none;
 }
-.rise > *:nth-child(4) {
-  animation-delay: 72ms;
+
+.tab-btn {
+  transition: opacity 120ms ease;
 }
-.rise > *:nth-child(5) {
-  animation-delay: 96ms;
+
+.tab-btn:active {
+  opacity: 0.55;
 }
-.rise > *:nth-child(n + 6) {
-  animation-delay: 120ms;
+
+.press {
+  transition: background-color 140ms ease;
+}
+
+.press:active {
+  background-color: var(--color-mist);
 }
 
 @keyframes screen-in {
@@ -285,14 +296,13 @@
 
 .tab-thumb {
   position: absolute;
-  top: 0.5rem;
-  left: 0;
+  top: 0;
+  bottom: 0;
   z-index: 0;
   width: 20%;
-  height: 3.5rem;
-  border-radius: 1rem;
+  border-radius: 1.15rem;
   background: var(--color-mist);
-  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: left 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hit {
@@ -410,27 +420,20 @@ html[data-vt] .rise > * {
 }
 
 @keyframes fab-in {
-  0% {
-    opacity: 0;
-    transform: scale(0.5) translateY(10px) rotate(-20deg);
+  from {
+    transform: scale(0.92);
   }
-  70% {
-    opacity: 1;
-    transform: scale(1.08) rotate(6deg);
-  }
-  100% {
-    opacity: 1;
+  to {
     transform: none;
   }
 }
 
 .fab-in {
-  animation: fab-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: fab-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .meter-fill {
   transform-origin: left center;
-  animation: meter-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes meter-in {
@@ -495,13 +498,13 @@ html[data-vt] .rise > * {
 
 @keyframes boop {
   0% {
-    transform: scale(0.72) rotate(-12deg);
+    transform: scale(0.86);
   }
   55% {
-    transform: scale(1.14) rotate(7deg);
+    transform: scale(1.08);
   }
   100% {
-    transform: scale(1) rotate(0deg);
+    transform: none;
   }
 }
 
@@ -607,8 +610,8 @@ html[data-vt] .rise > * {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise,
   .rise > *,
+  .screen-swap,
   .screen-in,
   .tab-thumb,
   .fab-in,

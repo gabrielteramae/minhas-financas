@@ -13,6 +13,7 @@ import {
   Tag,
   Target,
   Trash,
+  ShieldCheck,
   Wallet,
   X,
 } from "@phosphor-icons/react";
@@ -21,15 +22,14 @@ import { useFinance } from "@/lib/finance/store";
 import {
   balances,
   byCategory,
+  accountMonth,
   granularityFor,
   goalSaved,
-  netWorthSeries,
   seriesFor,
   spentInMonth,
   splitPeriod,
   sumFlow,
   upcoming,
-  wealthSplit,
   makePeriod,
 } from "@/lib/finance/calc";
 import {
@@ -37,6 +37,7 @@ import {
   addMonthsISO,
   brl,
   monthKey,
+  monthKeyFromISO,
   monthLabelFromKey,
   shortDate,
   dayHeading,
@@ -45,7 +46,7 @@ import {
 import { ACCOUNT_TYPE_LABEL, TX_LABEL } from "@/lib/finance/labels";
 import type { Category, Transaction } from "@/lib/finance/types";
 import { cn } from "@/lib/cn";
-import { FlowChart, SharePie, WealthChart } from "./charts";
+import { FlowChart, SharePie } from "./charts";
 import { useClock, useUI } from "./context";
 import { Chevron, Icon, toneClass, toneStroke } from "./icons";
 import { Button, Card, Chip, Collapse, Empty, fieldClass, Kicker, Money } from "./ui";
@@ -111,7 +112,7 @@ export function PeriodBar({ compact = false }: { compact?: boolean }) {
           aria-label="Período anterior"
           onClick={() => shiftMonth(-1)}
           disabled={mode === "month" && offset <= -36}
-          className="grid size-11 place-items-center rounded-full bg-surface text-fg disabled:opacity-30"
+          className="press grid size-11 place-items-center rounded-full bg-paper text-fg disabled:opacity-30"
         >
           <Chevron className="size-5" />
         </button>
@@ -121,7 +122,7 @@ export function PeriodBar({ compact = false }: { compact?: boolean }) {
           aria-label="Próximo período"
           onClick={() => shiftMonth(1)}
           disabled={mode === "month" && offset >= 1}
-          className="grid size-11 place-items-center rounded-full bg-surface text-fg disabled:opacity-30"
+          className="press grid size-11 place-items-center rounded-full bg-paper text-fg disabled:opacity-30"
         >
           <Chevron dir="right" className="size-5" />
         </button>
@@ -152,9 +153,9 @@ function Meter({ realized, scheduled, limit }: { realized: number; scheduled: nu
   const rw = Math.min(100, (realized / base) * 100);
   const sw = Math.min(100 - rw, (scheduled / base) * 100);
   return (
-    <div className={cn("h-2 rounded-full bg-bg", over && "nudge")} role="progressbar" aria-valuemin={0} aria-valuemax={limit || realized} aria-valuenow={Math.round(realized)}>
+    <div className="h-2 rounded-full bg-bg" role="progressbar" aria-valuemin={0} aria-valuemax={limit || realized} aria-valuenow={Math.round(realized)}>
       <div className="h-full overflow-hidden rounded-full">
-        <div className="meter-fill h-full" style={{ width: `${Math.min(100, rw + sw)}%` }}>
+        <div className="h-full" style={{ width: `${Math.min(100, rw + sw)}%` }}>
           <div className="flex h-full">
             <div className={cn("h-full", over ? "bg-clay" : "bg-sage")} style={{ width: rw + sw > 0 ? `${(rw / (rw + sw)) * 100}%` : "0%" }} />
             <div className="h-full bg-gold/45" style={{ width: rw + sw > 0 ? `${(sw / (rw + sw)) * 100}%` : "0%" }} />
@@ -175,17 +176,15 @@ export function Overview() {
   const period = usePeriod();
   const [hidden, setHidden] = useState(false);
   const picture = useMemo(() => {
-    const map = balances(ledger.accounts, ledger.transactions, todayISO);
-    const wealth = wealthSplit(map);
     const nowFlow = sumFlow(ledger.transactions, period.realized);
     const soon = upcoming(ledger.transactions, todayISO).slice(0, 1);
     const recent = ledger.transactions
       .filter((t) => t.date <= todayISO && t.type !== "transfer")
       .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
       .slice(0, 3);
-    return { wealth, nowFlow, soon, recent };
+    return { nowFlow, soon, recent };
   }, [ledger, period, todayISO]);
-  const { wealth, nowFlow, soon, recent } = picture;
+  const { nowFlow, soon, recent } = picture;
 
   const hello = today.getHours() < 12 ? "Bom dia" : today.getHours() < 18 ? "Boa tarde" : "Boa noite";
   const mask = hidden ? "R$ ••••" : null;
@@ -193,8 +192,8 @@ export function Overview() {
   if (ledger.origin === "empty" && ledger.transactions.length === 0) {
     return (
       <Empty
-        title="Livro em branco"
-        body="Lance a primeira entrada ou saída, ou carregue um mês de exemplo para ver os gráficos funcionando."
+        title="Comece por aqui"
+        body="Faça seus lançamentos, cadastros, saldos e tudo mais."
         action={
           <div className="flex flex-wrap justify-center gap-2">
             <Button onClick={() => ui.openTx()}>Primeiro lançamento</Button>
@@ -230,12 +229,12 @@ export function Overview() {
         <span className="flex w-full items-center justify-between">
           <button
             type="button"
-            aria-label={hidden ? "Mostrar saldo" : "Ocultar saldo"}
+            aria-label={hidden ? "Mostrar gasto" : "Ocultar gasto"}
             className="hit grid size-11 place-items-center rounded-full text-leaf"
             onClick={() => setHidden((v) => !v)}
           >
             <span key={hidden ? "off" : "on"} className="pop-in grid place-items-center">
-            {hidden ? <EyeSlash className="size-5" weight="bold" /> : <Eye className="size-5" weight="bold" />}
+              {hidden ? <EyeSlash className="size-5" weight="bold" /> : <Eye className="size-5" weight="bold" />}
             </span>
           </button>
           <button type="button" className="text-sm font-medium text-leaf" onClick={() => setView("accounts")}>
@@ -243,11 +242,11 @@ export function Overview() {
           </button>
         </span>
         <span key={hidden ? "off" : "on"} className="pop-in">
-          <span className="block text-sm text-moss">Saldo</span>
+          <span className="block text-sm text-moss">Gasto do mês</span>
           {mask ? (
             <span className="mt-1 block text-4xl font-semibold tracking-tight text-ink">{mask}</span>
           ) : (
-            <Money value={wealth.net} display className="mt-1 text-4xl leading-none" />
+            <Money value={nowFlow.expense} intent="neutral" display className="mt-1 text-4xl leading-none" />
           )}
         </span>
       </div>
@@ -485,7 +484,7 @@ export function FlowView() {
               <h2 className="mb-2 text-xs font-medium tracking-widest text-muted uppercase">
                 {group.key === "maiores" ? "Maiores valores" : dayHeading(group.key, todayISO)}
               </h2>
-              <Card className="divide-y divide-line p-0">
+              <Card className="divide-y divide-line overflow-hidden p-0">
                 {group.items.map((tx) => {
                   const open = openId === tx.id;
                   const cat = categories.find((c) => c.id === tx.categoryId);
@@ -493,7 +492,7 @@ export function FlowView() {
                   const to = accounts.find((a) => a.id === tx.toAccountId)?.name;
                   return (
                     <div key={tx.id} data-flip={tx.id}>
-                      <button type="button" className="hit flex w-full items-center gap-3 px-4 py-3 text-left active:bg-mist" onClick={() => setOpenId(open ? null : tx.id)}>
+                      <button type="button" className="press flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left" onClick={() => setOpenId(open ? null : tx.id)}>
                         <TxMark tx={tx} categories={categories} />
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2">
@@ -600,11 +599,11 @@ export function BudgetsView() {
   return (
     <div className="rise flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <button type="button" aria-label="Mês anterior" className="grid size-11 place-items-center rounded-full bg-surface" onClick={() => shift(-1)}>
+        <button type="button" aria-label="Mês anterior" className="press grid size-11 place-items-center rounded-full bg-paper" onClick={() => shift(-1)}>
           <Chevron className="size-5" />
         </button>
         <p className="flex-1 text-center font-serif text-lg">{monthLabelFromKey(cursor)}</p>
-        <button type="button" aria-label="Próximo mês" className="grid size-11 place-items-center rounded-full bg-surface" onClick={() => shift(1)}>
+        <button type="button" aria-label="Próximo mês" className="press grid size-11 place-items-center rounded-full bg-paper" onClick={() => shift(1)}>
           <Chevron dir="right" className="size-5" />
         </button>
       </div>
@@ -625,10 +624,10 @@ export function BudgetsView() {
             const used = row.realized + row.scheduled;
             const over = limit > 0 && used > limit;
             return (
-              <button key={row.cat.id} type="button" className="rounded-2xl border border-line bg-surface p-4 text-left" onClick={() => ui.openBudget(cursor, row.cat.id)}>
+              <button key={row.cat.id} type="button" className="press rounded-3xl bg-paper p-4 text-left ring-1 ring-inset ring-mist" onClick={() => ui.openBudget(cursor, row.cat.id)}>
                 <div className="mb-2 flex items-center gap-3">
-                  <span className={cn("grid size-10 place-items-center rounded-full", toneClass(row.cat.tone))}>
-                    <Icon name={row.cat.icon} className="size-4" />
+                  <span className={cn("grid size-11 place-items-center rounded-full", toneClass(row.cat.tone))}>
+                    <Icon name={row.cat.icon} className="size-5" weight="bold" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{row.cat.name}</span>
@@ -736,17 +735,10 @@ export function AccountsView() {
   const ui = useUI();
   const { todayISO } = useClock();
   const map = balances(accounts, txs, todayISO);
-  const wealth = wealthSplit(map);
   const [confirm, setConfirm] = useState<string | null>(null);
 
   return (
     <div className="rise flex flex-col gap-4">
-      <Card>
-        <Kicker>Patrimônio líquido</Kicker>
-        <p className="mt-2">
-          <Money value={wealth.net} display className="text-4xl" />
-        </p>
-      </Card>
       <div className="flex justify-end">
         <Button className="h-10 px-3" onClick={() => ui.openAccount()}>
           <Plus className="size-4" weight="bold" /> Conta
@@ -806,10 +798,10 @@ export function AccountsView() {
 
 export function ReportsView() {
   const ledger = useFinance();
-  const { today, todayISO } = useClock();
   const period = usePeriod();
-  const [part, setPart] = useState<"mes" | "categorias" | "patrimonio">("mes");
-  const wealth = netWorthSeries(ledger, today, 6);
+  const [part, setPart] = useState<"mes" | "categorias" | "fecha">("mes");
+  const closeMonth = useFinance((s) => s.closeMonth);
+  const statements = useFinance((s) => s.statements);
   const grain = period.realized ? granularityFor(period.realized.start, period.realized.end) : "month";
   const points = seriesFor(ledger.transactions, period.realized, grain);
   const cats = [...byCategory(ledger.transactions, period.realized, "expense")].sort((a, b) => b[1] - a[1]);
@@ -820,6 +812,15 @@ export function ReportsView() {
     return { name: cat?.name ?? "Classe", value, fill: toneStroke(cat?.tone ?? "mist") };
   });
   if (rest > 0) pie.push({ name: "Outras", value: rest, fill: "var(--color-faint)" });
+  const flow = sumFlow(ledger.transactions, period.realized);
+  const month = monthKeyFromISO(period.end);
+  const rows = ledger.accounts.map((account) => ({
+    account,
+    month: accountMonth(account, ledger.transactions, month),
+    statement: statements.find((st) => st.accountId === account.id && st.month === month),
+  }));
+  const closed = rows.length > 0 && rows.every((row) => row.statement && row.statement.balance === row.month.closing);
+  const rate = flow.income > 0 ? Math.round((flow.net / flow.income) * 100) : null;
 
   return (
     <div className="rise flex flex-col gap-4">
@@ -828,7 +829,7 @@ export function ReportsView() {
           [
             ["mes", "Mês"],
             ["categorias", "Categorias"],
-            ["patrimonio", "Patrimônio"],
+            ["fecha", "Fechamento"],
           ] as const
         ).map(([id, label]) => (
           <Chip key={id} active={part === id} onClick={() => setPart(id)}>
@@ -837,21 +838,62 @@ export function ReportsView() {
         ))}
       </div>
       <PeriodBar />
-      {part === "patrimonio" ? (
-        <Card>
-          <Kicker>O que você tem</Kicker>
-          <p className="mt-1 text-sm text-muted">Até {shortDate(todayISO)}.</p>
-          <div className="mt-3">
-            <WealthChart data={wealth} />
-          </div>
-        </Card>
-      ) : null}
       {part === "mes" ? (
+        <>
+          <Card>
+            <Kicker>O mês em números</Kicker>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <div>
+                <p className="text-xs text-muted">Entrou</p>
+                <Money value={flow.income} intent="income" className="text-sm" />
+              </div>
+              <div>
+                <p className="text-xs text-muted">Saiu</p>
+                <Money value={-flow.expense} intent="expense" className="text-sm" />
+              </div>
+              <div>
+                <p className="text-xs text-muted">Sobra</p>
+                <Money value={flow.net} intent={flow.net >= 0 ? "income" : "expense"} className="text-sm" />
+              </div>
+            </div>
+            {rate !== null ? <p className="mt-3 text-sm text-muted">{rate}% do que entrou ficou.</p> : null}
+          </Card>
+          <Card>
+            <Kicker>Entrou e saiu</Kicker>
+            <div className="mt-3">
+              <FlowChart data={points} />
+            </div>
+          </Card>
+        </>
+      ) : null}
+      {part === "fecha" ? (
         <Card>
-          <Kicker>Entrou e saiu</Kicker>
-          <div className="mt-3">
-            <FlowChart data={points} />
-          </div>
+          <Kicker>Conciliação</Kicker>
+          <p className="mt-1 text-sm text-muted">{monthLabelFromKey(month)}. O app trava o saldo de cada conta. Se um lançamento mudar, a diferença aparece.</p>
+          <ul className="mt-4 flex flex-col gap-3">
+            {rows.map(({ account, month: row, statement }) => {
+              const gap = statement ? Math.round((row.closing - statement.balance) * 100) / 100 : null;
+              const ok = gap === 0;
+              return (
+                <li key={account.id} className="flex items-start justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm">{account.name}</span>
+                    <span className={cn("text-xs", ok ? "text-sage" : statement ? "text-clay" : "text-muted")}>
+                      {statement ? (ok ? "Fecha com o extrato" : "O livro mudou depois") : "Ainda aberto"}
+                      {row.duplicates > 0 ? ` · ${row.duplicates} repetido${row.duplicates > 1 ? "s" : ""}` : ""}
+                    </span>
+                  </span>
+                  <span className="text-right">
+                    <Money value={row.closing} className="text-sm" />
+                    {gap !== null && !ok ? <span className="block text-xs text-clay">{gap > 0 ? "+" : ""}{brl(gap)}</span> : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <Button className="mt-4" onClick={() => { closeMonth(month); toast.success(closed ? "Mês conciliado de novo" : "Mês conciliado"); }}>
+            {closed ? "Conciliado" : "Conciliar mês"}
+          </Button>
         </Card>
       ) : null}
       {part === "categorias" ? (
@@ -914,7 +956,7 @@ export function ClassesView() {
             >
               <span className="block truncate text-sm">{cat.name}</span>
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-bg">
-                <span className={cn("block h-full rounded-full transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", kind === "income" ? "bg-sage" : "bg-clay")} style={{ width: `${(total / max) * 100}%` }} />
+                <span className={cn("block h-full rounded-full", kind === "income" ? "bg-sage" : "bg-clay")} style={{ width: `${(total / max) * 100}%` }} />
               </span>
             </button>
             <span className="text-sm tabular-nums">{brl(total, { cents: false })}</span>
@@ -973,6 +1015,7 @@ export function SettingsView() {
       transactions: s.transactions,
       budgets: s.budgets,
       goals: s.goals,
+      statements: s.statements,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -1028,6 +1071,16 @@ export function SettingsView() {
           />
         </div>
       </Card>
+      <button type="button" className="hit flex w-full items-center gap-3 rounded-3xl bg-paper p-4 text-left ring-1 ring-inset ring-mist" onClick={() => useFinance.getState().setView("legal")}>
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mist text-leaf">
+          <ShieldCheck className="size-5" weight="bold" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">Termos e direitos</span>
+          <span className="block text-xs text-muted">Uso, privacidade, LGPD e autoria</span>
+        </span>
+        <Chevron dir="right" className="size-4 text-faint" />
+      </button>
       <Card>
         <h2 className="font-serif text-xl">Recomeçar</h2>
         <p className="mt-2 text-sm text-muted">Restaurar o exemplo substitui o livro atual. Apagar zera os lançamentos, os limites e as metas.</p>
@@ -1072,22 +1125,22 @@ export function SettingsView() {
 export function MoreView() {
   const setView = useFinance((s) => s.setView);
   const items = [
-    { id: "accounts" as const, title: "Contas", detail: "Banco, cartão, carteira e investimentos", icon: Bank },
-    { id: "reports" as const, title: "Relatórios", detail: "Gráficos do mês, das categorias e dos dias", icon: ChartLine },
+    { id: "accounts" as const, title: "Contas", detail: "Banco, cartão e carteira", icon: Bank },
+    { id: "reports" as const, title: "Relatórios", detail: "Números do mês e conciliação das contas", icon: ChartLine },
     { id: "classes" as const, title: "Categorias", detail: "Os nomes das entradas e das saídas", icon: Tag },
     { id: "settings" as const, title: "Ajustes", detail: "Exportar, importar ou recomeçar", icon: Gear },
   ];
   return (
-    <div className="rise overflow-hidden rounded-2xl bg-surface ring-1 ring-inset ring-mist">
+    <div className="rise overflow-hidden rounded-3xl bg-paper ring-1 ring-inset ring-mist">
       {items.map((item, index) => (
         <button
           key={item.id}
           type="button"
-          className={cn("flex w-full items-center gap-3 px-4 py-3.5 text-left", index > 0 && "border-t border-line")}
+          className={cn("press flex min-h-14 w-full items-center gap-3 px-4 py-3.5 text-left", index > 0 && "border-t border-line")}
           onClick={() => setView(item.id)}
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-raised leading-none text-fg">
-            <item.icon className="size-5" weight="fill" />
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-raised leading-none text-fg">
+            <item.icon className="size-5" weight="bold" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-base">{item.title}</span>
@@ -1096,6 +1149,90 @@ export function MoreView() {
           <Chevron dir="right" className="size-4 text-faint" />
         </button>
       ))}
+    </div>
+  );
+}
+
+const LEGAL = {
+  termos: {
+    title: "Termos de uso",
+    blocks: [
+      { type: "p" as const, text: "O presente aplicativo consiste em um livro-caixa pessoal. O uso implica a aceitação destes termos, da política de privacidade e das disposições de direitos autorais." },
+      { type: "p" as const, text: "Não há criação de conta nem início de sessão. Os lançamentos permanecem neste aparelho, no armazenamento do navegador. O titular responde pelo aparelho e pelo conteúdo inserido no livro." },
+      { type: "p" as const, text: "O texto e os valores lançados permanecem de titularidade do usuário. O aplicativo os armazena exclusivamente para exibir o livro neste aparelho." },
+      { type: "p" as const, text: "É vedado o uso para conteúdo ilícito ou prejuízo a outra pessoa." },
+      { type: "p" as const, text: "O aplicativo soma o que foi lançado. Não constitui conselho financeiro, bancário ou contábil. Não há conexão com instituição financeira. A conciliação compara apenas os saldos do próprio livro." },
+      { type: "p" as const, text: "O titular dos direitos do aplicativo pode encerrar o oferecimento do site. Os dados locais permanecem no aparelho até que o usuário os apague. Dúvida ou erro devem ser enviados por e-mail." },
+    ],
+  },
+  privacidade: {
+    title: "Política de privacidade",
+    blocks: [
+      { type: "p" as const, text: "O controlador, na medida em que algum dado seja tratado, é Gabriel Teramae Chan. Esta política rege o livro-caixa deste aplicativo, em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018)." },
+      { type: "p" as const, text: "Na hipótese de distribuição pela Apple App Store, o tratamento também observa a diretriz 5.1 (Privacy) das App Store Review Guidelines. Em especial: esta política identifica quais dados são tratados, por qual meio e para qual finalidade, e permanece acessível no próprio aplicativo (item 5.1.1, i); o uso e o compartilhamento limitam-se ao que esta política declara (item 5.1.2); não há rastreamento entre aplicativos ou sites de terceiros, de modo que não se aplica o quadro App Tracking Transparency; não há criação de conta, de modo que não se exige exclusão de conta nos termos da diretriz 5.1.1 (v). A exclusão do livro é feita em Ajustes, em Apagar tudo, ou pela limpeza dos dados do site no navegador." },
+      { type: "p" as const, text: "Na hipótese de distribuição pela Google Play, o tratamento observa a seção de dados do usuário da política da Play: os lançamentos não são vendidos, não são usados para publicidade e podem ser exportados ou excluídos no próprio aplicativo." },
+      { type: "p" as const, text: "Categorias tratadas, no vocabulário dos rótulos de privacidade, nenhuma utilizada para rastreamento:" },
+      { type: "li" as const, text: "Conteúdo do usuário: contas, lançamentos, categorias, orçamentos, metas e conciliação, gravados apenas neste aparelho." },
+      { type: "li" as const, text: "Não são coletados nome, e-mail, documento, senha, contato, localização, fotos ou identificador de publicidade." },
+      { type: "li" as const, text: "O cumprimento na tela inicial é texto fixo da interface, não um cadastro." },
+      { type: "p" as const, text: "Direitos do titular, nos arts. 18 e 20 da LGPD, exercidos no próprio aplicativo:" },
+      { type: "li" as const, text: "Acesso: os dados aparecem nas telas do livro." },
+      { type: "li" as const, text: "Correção: edição de lançamentos, contas, categorias e metas." },
+      { type: "li" as const, text: "Portabilidade: exportação do JSON em Ajustes." },
+      { type: "li" as const, text: "Eliminação: Apagar tudo, ou limpeza dos dados do site no navegador. A exclusão é local e irreversível neste aparelho." },
+      { type: "li" as const, text: "Informação sobre compartilhamento: o livro não é compartilhado com terceiros." },
+      { type: "p" as const, text: "A fonte Inter é pedida aos servidores do Google Fonts apenas para desenhar o texto. Esse pedido não inclui os valores financeiros. O nome e o logotipo Google pertencem à Google e não integram esta marca." },
+      { type: "p" as const, text: "Se a página estiver hospedada fora do Brasil, a transferência internacional limita-se à entrega do aplicativo e observa o art. 33 da LGPD. Os lançamentos não são enviados a esse servidor. Não há venda de dados nem compartilhamento para publicidade. O aplicativo não conserva registro de conexão. As medidas do art. 46 consistem em manter o livro no aparelho do titular, sem conta remota e sem transmissão desses dados." },
+    ],
+  },
+  direitos: {
+    title: "Direitos autorais",
+    blocks: [
+      { type: "p" as const, text: "O aplicativo, os textos de interface e o ícone são de titularidade de Gabriel Teramae Chan. © 2026. Todos os direitos reservados. É vedada a cópia, a revenda ou a publicação, total ou parcial, sem autorização." },
+      { type: "p" as const, text: "O conteúdo redigido nos lançamentos permanece do usuário. O registro de um lançamento não transfere a titularidade desse texto ao autor do aplicativo." },
+      { type: "p" as const, text: "Bibliotecas de código aberto conservam a licença de seus respectivos autores." },
+    ],
+  },
+} as const;
+
+export function LegalView() {
+  const [part, setPart] = useState<keyof typeof LEGAL>("termos");
+  const section = LEGAL[part];
+  return (
+    <div className="rise">
+      <p className="text-sm text-muted">Atualizado em 25 de novembro de 2026.</p>
+      <div className="mt-4 flex flex-wrap gap-2 p-1">
+        <Chip active={part === "termos"} onClick={() => setPart("termos")}>
+          Termos de uso
+        </Chip>
+        <Chip active={part === "privacidade"} onClick={() => setPart("privacidade")}>
+          Privacidade
+        </Chip>
+        <Chip active={part === "direitos"} onClick={() => setPart("direitos")}>
+          Direitos
+        </Chip>
+      </div>
+      <article className="mt-8">
+        <h2 className="text-xl font-semibold tracking-tight">{section.title}</h2>
+        <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-ink/80">
+          {section.blocks.map((block) =>
+            block.type === "li" ? (
+              <p key={block.text} className="pl-4">
+                • {block.text}
+              </p>
+            ) : (
+              <p key={block.text}>{block.text}</p>
+            ),
+          )}
+        </div>
+      </article>
+      <p className="mt-8 text-sm leading-relaxed">
+        Contato:{" "}
+        <a className="text-leaf underline" href="mailto:gabrielhaogoldie@gmail.com">
+          gabrielhaogoldie@gmail.com
+        </a>
+      </p>
+      <p className="mt-6 text-sm text-muted">© 2026 Gabriel Teramae Chan. Todos os direitos reservados.</p>
     </div>
   );
 }

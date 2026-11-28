@@ -23,8 +23,7 @@ import type {
   Transaction,
   TxType,
 } from "@/lib/finance/types";
-import { ICON_NAMES, TONES } from "@/lib/finance/types";
-import { Icon, toneStroke } from "./icons";
+import { Icon } from "./icons";
 import { Button, Field, fieldClass } from "./ui";
 import { cn } from "@/lib/cn";
 import { useClock } from "./context";
@@ -423,48 +422,64 @@ function BudgetForm({ month, categoryId, onDone }: { month: string; categoryId?:
   );
 }
 
+const PICKS: { label: string; tone: Tone; icon: IconName }[] = [
+  { label: "Saída", tone: "clay", icon: "cart" },
+  { label: "Reserva", tone: "gold", icon: "piggy" },
+  { label: "Conta", tone: "mist", icon: "wallet" },
+  { label: "Cartão", tone: "clay", icon: "card" },
+  { label: "Casa", tone: "gold", icon: "home" },
+  { label: "Viagem", tone: "sage", icon: "plane" },
+  { label: "Estudo", tone: "gold", icon: "graduation" },
+  { label: "Trabalho", tone: "mist", icon: "briefcase" },
+  { label: "Outro", tone: "mist", icon: "spark" },
+];
+
+const GOAL_PICKS: { label: string; tone: Tone; icon: IconName }[] = [
+  { label: "Reserva", tone: "gold", icon: "piggy" },
+  { label: "Sonho", tone: "sage", icon: "spark" },
+  { label: "Viagem", tone: "sage", icon: "plane" },
+  { label: "Casa", tone: "gold", icon: "home" },
+  { label: "Estudo", tone: "gold", icon: "graduation" },
+  { label: "Saúde", tone: "clay", icon: "heart" },
+  { label: "Lazer", tone: "mist", icon: "ticket" },
+  { label: "Outro", tone: "mist", icon: "banknote" },
+];
+
 function ToneIconPick({
-  tone,
   icon,
   onTone,
   onIcon,
+  picks = PICKS,
 }: {
   tone: Tone;
   icon: IconName;
   onTone: (tone: Tone) => void;
   onIcon: (icon: IconName) => void;
+  picks?: { label: string; tone: Tone; icon: IconName }[];
 }) {
   return (
-    <>
-      <div className="flex gap-2 px-1 py-1">
-        {TONES.map((item) => (
-          <button
-            key={item}
-            type="button"
-            aria-label={item}
-            onClick={() => onTone(item)}
-            className={cn("size-11 rounded-full", tone === item ? "ring-2 ring-fg ring-offset-2 ring-offset-surface" : "")}
-            style={{ background: toneStroke(item) }}
-          />
-        ))}
+    <div>
+      <p className="mb-2 text-sm text-muted">Tipo</p>
+      <div className="flex flex-wrap gap-2">
+        {picks.map((item) => {
+          const on = icon === item.icon;
+          return (
+            <button
+              key={item.label}
+              type="button"
+              onClick={() => {
+                onTone(item.tone);
+                onIcon(item.icon);
+              }}
+              className={cn("hit flex h-11 items-center gap-2 rounded-full px-3 text-sm", on ? "bg-leaf text-paper" : "bg-bg text-fg")}
+            >
+              <Icon name={item.icon} className="size-4" />
+              {item.label}
+            </button>
+          );
+        })}
       </div>
-      <div className="grid grid-cols-6 gap-2 py-1">
-        {ICON_NAMES.map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-label={name}
-            onClick={() => onIcon(name)}
-            className={cn(
-              "grid h-11 place-items-center rounded-xl",
-              icon === name ? "bg-leaf text-paper" : "bg-bg text-fg",
-            )}
-          >
-            <Icon name={name} className="size-4" />
-          </button>
-        ))}
-      </div>
-    </>
+    </div>
   );
 }
 
@@ -510,7 +525,7 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
       <Field label="Prazo" hint="Opcional.">
         <input type="date" className={fieldClass} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
       </Field>
-      <ToneIconPick tone={tone} icon={icon} onTone={setTone} onIcon={setIcon} />
+      <ToneIconPick tone={tone} icon={icon} onTone={setTone} onIcon={setIcon} picks={GOAL_PICKS} />
       {error ? <p className="text-sm text-clay">{error}</p> : null}
       <Button type="submit" className="w-full">
         Salvar meta
@@ -592,7 +607,7 @@ function ContributeForm({ goalId, onDone }: { goalId: string; onDone: () => void
       </Field>
       <label className="flex items-start gap-3 text-sm text-muted">
         <input type="checkbox" className="mt-1 size-4" checked={move} onChange={(e) => setMove(e.target.checked)} />
-        Também transferir entre contas, para o patrimônio acompanhar a meta.
+        Também tirar esse valor da conta.
       </label>
       {move ? (
         <div className="grid grid-cols-2 gap-3">
@@ -664,7 +679,7 @@ function AccountForm({ account, onDone }: { account?: Account; onDone: () => voi
       </Field>
       <Field label="Tipo">
         <select className={fieldClass} value={type} onChange={(e) => setType(e.target.value as AccountType)}>
-          {(Object.keys(ACCOUNT_TYPE_LABEL) as AccountType[]).map((id) => (
+          {(Object.keys(ACCOUNT_TYPE_LABEL) as AccountType[]).filter((id) => id !== "investment").map((id) => (
             <option key={id} value={id}>
               {ACCOUNT_TYPE_LABEL[id]}
             </option>
